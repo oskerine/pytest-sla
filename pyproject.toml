@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pytest-sla"
+version = "0.1.0"
+description = "pytest plugin for API latency and error-rate SLA gates: record request timings, enforce p50/p90/p95/p99, max, average, error-rate and availability budgets, and write terminal, JSON and Markdown reports"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Al Tikhonou", email = "alasdair.thichonov@outlook.com" }]
+requires-python = ">=3.10"
+keywords = ["pytest", "sla", "latency", "performance", "api testing", "qa", "p95", "p99"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: Pytest",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Software Development :: Quality Assurance",
+  "Typing :: Typed",
+]
+dependencies = ["pytest>=8.0"]
+
+[project.optional-dependencies]
+requests = ["requests>=2.25"]
+httpx = ["httpx>=0.23"]
+
+[project.urls]
+Homepage = "https://github.com/oskerine/pytest-sla"
+Repository = "https://github.com/oskerine/pytest-sla"
+Issues = "https://github.com/oskerine/pytest-sla/issues"
+Changelog = "https://github.com/oskerine/pytest-sla/blob/main/CHANGELOG.md"
+
+[project.entry-points.pytest11]
+sla = "pytest_sla.plugin"
+
+[dependency-groups]
+dev = ["ruff>=0.6", "mypy>=1.10", "build>=1.2", "twine>=5", "pytest>=8.0", "requests>=2.25", "httpx>=0.23"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "README.md", "CHANGELOG.md", "LICENSE", "CONTRIBUTING.md"]
+exclude = [".venv*", "**/__pycache__", ".verify-summary.txt"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+extend-exclude = [".venv*", "dist", "build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src", "tests", "examples"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"

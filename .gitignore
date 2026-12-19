@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+.venv*/
+venv/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Local output
+.env
+.env.*
+.verify-summary.txt
+sla-report*.json
+sla-report*.md
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
