@@ -158,3 +158,19 @@ def test_reports(tmp_path) -> None:  # type: ignore[no-untyped-def]
 
     register_reporter(Csv())
     assert reporters.get("csv").render(results).startswith("test,")
+
+
+def test_warmup_samples_are_excluded_from_statistics_and_failures() -> None:
+    data = [
+        Sample("a", 9999.0, ok=False, status_code=500, warmup=True),
+        *samples("a", [10.0, 20.0]),
+    ]
+    result = evaluate("t", data, SLABudget(p95_ms=25, max_error_rate=0.0, min_samples=2))
+    assert result.passed
+    assert result.overall.count == 2
+    assert result.overall.errors == 0
+    assert result.overall.p95_ms == 20.0
+
+    result = evaluate("t", data, SLABudget(max_ms=5))
+    text = format_breaches(result, data)
+    assert "Failed calls" not in text

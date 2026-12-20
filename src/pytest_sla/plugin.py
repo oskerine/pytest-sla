@@ -22,7 +22,7 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
         "sla(p50_ms=..., p90_ms=..., p95_ms=..., p99_ms=..., max_ms=..., avg_ms=..., "
-        "max_error_rate=..., min_availability=..., min_samples=1, per_endpoint=True): "
+        "max_error_rate=..., min_availability=..., min_samples=1, per_endpoint=True, warmup=0): "
         "enforce an SLA budget on samples recorded with the sla fixture",
     )
     config.stash[_RESULTS_KEY] = []
@@ -61,7 +61,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
-def _budget_from_marker(marker: pytest.Mark) -> tuple[SLABudget, bool]:
+def _budget_from_marker(marker: pytest.Mark) -> tuple[SLABudget, bool, int]:
     if marker.args:
         raise SLAConfigError(
             "The sla marker takes keyword arguments only, e.g. @pytest.mark.sla(p95_ms=300)"
@@ -70,12 +70,15 @@ def _budget_from_marker(marker: pytest.Mark) -> tuple[SLABudget, bool]:
     per_endpoint = kwargs.pop("per_endpoint", True)
     if not isinstance(per_endpoint, bool):
         raise SLAConfigError("per_endpoint must be True or False")
+    warmup = kwargs.pop("warmup", 0)
+    if isinstance(warmup, bool) or not isinstance(warmup, int) or warmup < 0:
+        raise SLAConfigError("warmup must be a non-negative integer")
     budget = SLABudget.from_mapping(kwargs)
     if budget.is_empty() and budget.min_samples <= 1:
         raise SLAConfigError(
             "The sla marker needs at least one budget, e.g. @pytest.mark.sla(p95_ms=300)"
         )
-    return budget, per_endpoint
+    return budget, per_endpoint, warmup
 
 
 @pytest.fixture
@@ -84,7 +87,7 @@ def sla(request: pytest.FixtureRequest) -> SLACollector:
     collector = SLACollector(test_id=request.node.nodeid)
     marker = request.node.get_closest_marker("sla")
     if marker is not None:
-        collector.budget, _ = _budget_from_marker(marker)
+        collector.budget, _, collector.warmup = _budget_from_marker(marker)
     request.node.stash[_COLLECTOR_KEY] = collector
     return collector
 
@@ -114,7 +117,7 @@ def pytest_runtest_makereport(
     per_endpoint = True
     marker = item.get_closest_marker("sla")
     if marker is not None and budget is not None:
-        _, per_endpoint = _budget_from_marker(marker)
+        _, per_endpoint, _ = _budget_from_marker(marker)
     disabled = bool(config.getoption("--sla-disable")) or bool(config.getini("sla_disable"))
     skipped = report.skipped or hasattr(report, "wasxfail")
     result = evaluate(

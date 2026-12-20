@@ -263,3 +263,39 @@ def test_measure_with_local_server(pytester: pytest.Pytester, http_server: str) 
         """
     )
     pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(passed=1)
+
+
+def test_warmup_samples_stay_recorded_but_do_not_affect_budget(
+    pytester: pytest.Pytester,
+) -> None:
+    pytester.makepyfile(
+        """
+        import pytest
+
+        @pytest.mark.sla(p95_ms=50, max_error_rate=0.0, warmup=2)
+        def test_warmed_up(sla):
+            sla.record("GET /slow", 9999.0, status_code=500)
+            sla.record("GET /slow", 9999.0, status_code=500)
+            for _ in range(5):
+                sla.record("GET /slow", 10.0, status_code=200)
+            warmups = [s.warmup for s in sla.samples]
+            assert warmups == [True, True, False, False, False, False, False]
+            assert sla.stats.count == 5
+        """
+    )
+    pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(passed=1)
+
+
+def test_invalid_warmup_value_is_a_config_error(pytester: pytest.Pytester) -> None:
+    pytester.makepyfile(
+        """
+        import pytest
+
+        @pytest.mark.sla(p95_ms=50, warmup=-1)
+        def test_bad_warmup(sla):
+            sla.record("a", 1.0)
+        """
+    )
+    result = pytester.runpytest("-p", "no:cacheprovider")
+    result.assert_outcomes(errors=1)
+    assert "warmup must be a non-negative integer" in result.stdout.str()

@@ -133,10 +133,13 @@ async def test_orders_httpx_async(sla):
 | `min_availability` | Minimum fraction of successful calls (0-1) |
 | `min_samples` | Minimum number of samples the test must record (default 1) |
 | `per_endpoint` | Also check each endpoint label separately (default `True`) |
+| `warmup` | Number of first recorded samples to treat as warm-up and exclude from statistics (default 0) |
 
 A call is failed when it is recorded with `ok=False`, when its status code is 400 or higher, or when the measured block raised an exception.
 
 The budget is checked against all samples of the test ("overall"). When the test recorded more than one endpoint label, the same budget is also checked for each endpoint, so one slow endpoint cannot hide behind fast ones. `min_samples` applies to the test as a whole.
+
+With `warmup=N`, the first N recorded samples of the test stay in `sla.samples` (marked `warmup=True`) but are excluded from `sla.stats`, `sla.endpoints()`, budget checks, `min_samples`, error rate, percentiles and the failed-calls list — useful for cold-start calls. The count applies to the test's recorded samples in order, across endpoints.
 
 If the test itself already failed, the original failure is kept and the SLA breakdown is appended to it.
 
@@ -222,7 +225,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Roadmap
 
 - Baseline comparison: fail when p95 regresses by more than a percentage against a saved JSON report
-- Warm-up samples that are recorded but excluded from the statistics
 - Percentile method option (linear interpolation)
 - Per-endpoint budgets in the marker, e.g. different p95 limits per endpoint
 - Shared engine conventions with the api-sla-gate GitHub Action

@@ -50,6 +50,9 @@ class SLACollector:
         self.samples: list[Sample] = []
         self.budget: SLABudget | None = None
         self.result: EvaluationResult | None = None
+        # Number of first recorded samples that are warm-up only; settable
+        # from the sla marker before the test body runs.
+        self.warmup = 0
 
     # ---- recording -----------------------------------------------------------------
 
@@ -71,6 +74,7 @@ class SLACollector:
             ok=ok,
             status_code=status_code,
             error=error,
+            warmup=len(self.samples) < self.warmup,
         )
         self.samples.append(sample)
         return sample
@@ -139,10 +143,10 @@ class SLACollector:
 
     @property
     def stats(self) -> Any:
-        return compute_stats(self.samples)
+        return compute_stats(s for s in self.samples if not s.warmup)
 
     def endpoints(self) -> list[str]:
-        return list(dict.fromkeys(s.endpoint for s in self.samples))
+        return list(dict.fromkeys(s.endpoint for s in self.samples if not s.warmup))
 
     def __len__(self) -> int:
         return len(self.samples)
