@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--sla-percentile-method=linear` / `sla_percentile_method = linear` selects linear interpolation between neighbouring order statistics (NumPy default); the default remains nearest-rank. The chosen method is recorded in reports.
 - `sla(..., warmup=N)`: the first N recorded samples are kept in `sla.samples` with `warmup=True` but excluded from statistics, budgets, `min_samples`, percentiles and the failed-calls list.
 
 ## 0.1.0 (2026-12-19)

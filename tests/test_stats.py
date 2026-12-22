@@ -44,6 +44,27 @@ def test_compute_stats() -> None:
     assert s.p99_ms == 100.0
 
 
+def test_linear_interpolation_percentiles() -> None:
+    values = [1, 2, 3, 4]
+    assert percentile(values, 50, method="linear") == pytest.approx(2.5)
+    assert percentile(values, 95, method="linear") == pytest.approx(3.85)
+    assert percentile(values, 0, method="linear") == 1
+    assert percentile(values, 100, method="linear") == 4
+    assert percentile([7.0], 95, method="linear") == 7.0
+    assert percentile([5, 1, 3], 50, method="linear") == pytest.approx(3.0)
+    with pytest.raises(ValueError, match="percentile method"):
+        percentile(values, 50, method="bogus")
+
+
+def test_compute_stats_linear_method() -> None:
+    samples = [Sample("a", float(v)) for v in (1, 2, 3, 4)]
+    stats = compute_stats(samples, method="linear")
+    assert stats.p50_ms == pytest.approx(2.5)
+    assert stats.p95_ms == pytest.approx(3.85)
+    # the default stays nearest-rank
+    assert compute_stats(samples).p50_ms == 2.0
+
+
 def test_compute_stats_empty() -> None:
     s = compute_stats([])
     assert s.count == 0 and s.p95_ms is None and s.availability == 0.0

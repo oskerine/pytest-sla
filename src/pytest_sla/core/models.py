@@ -145,6 +145,8 @@ class EvaluationResult:
     enforced: bool = True
     outcome: str | None = None
     """pytest outcome of the test itself: passed, failed, skipped."""
+    percentile_method: str = "nearest-rank"
+    """Percentile method used for this result: nearest-rank or linear."""
 
     @property
     def passed(self) -> bool:
@@ -164,6 +166,7 @@ class EvaluationResult:
             "verdict": self.verdict,
             "outcome": self.outcome,
             "enforced": self.enforced,
+            "percentile_method": self.percentile_method,
             "budget": self.budget.to_dict() if self.budget else None,
             "overall": self.overall.to_dict(),
             "endpoints": {k: v.to_dict() for k, v in self.endpoints.items()},

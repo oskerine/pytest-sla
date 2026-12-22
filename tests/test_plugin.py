@@ -12,7 +12,13 @@ def test_marker_and_options_registered(pytester: pytest.Pytester) -> None:
     assert "@pytest.mark.sla" in out
     assert "sla" in pytester.runpytest("--fixtures").stdout.str()
     help_text = pytester.runpytest("--help").stdout.str()
-    for flag in ("--sla-report-json", "--sla-report-md", "--sla-disable", "--sla-summary"):
+    for flag in (
+        "--sla-report-json",
+        "--sla-report-md",
+        "--sla-disable",
+        "--sla-summary",
+        "--sla-percentile-method",
+    ):
         assert flag in help_text
 
 
@@ -299,3 +305,48 @@ def test_invalid_warmup_value_is_a_config_error(pytester: pytest.Pytester) -> No
     result = pytester.runpytest("-p", "no:cacheprovider")
     result.assert_outcomes(errors=1)
     assert "warmup must be a non-negative integer" in result.stdout.str()
+
+
+def test_percentile_method_cli_and_ini(pytester: pytest.Pytester) -> None:
+    pytester.makepyfile(
+        """
+        import pytest
+
+        @pytest.mark.sla(p95_ms=3.9)
+        def test_values(sla):
+            for value in (1.0, 2.0, 3.0, 4.0):
+                sla.record("GET /slow", value)
+        """
+    )
+    # nearest-rank p95 is 4.0, above the 3.9 budget
+    pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(failed=1)
+
+    report = pytester.path / "linear.json"
+    markdown = pytester.path / "linear.md"
+    result = pytester.runpytest(
+        "-p",
+        "no:cacheprovider",
+        "--sla-percentile-method",
+        "linear",
+        "--sla-report-json",
+        str(report),
+        "--sla-report-md",
+        str(markdown),
+    )
+    result.assert_outcomes(passed=1)
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["percentile_method"] == "linear"
+    assert data["results"][0]["percentile_method"] == "linear"
+    assert data["results"][0]["overall"]["p95_ms"] == pytest.approx(3.85)
+    assert "linear interpolation" in markdown.read_text(encoding="utf-8")
+
+    pytester.makeini("[pytest]\nsla_percentile_method = linear\n")
+    pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(passed=1)
+
+
+def test_invalid_percentile_method_ini_is_a_usage_error(pytester: pytest.Pytester) -> None:
+    pytester.makeini("[pytest]\nsla_percentile_method = cubic\n")
+    pytester.makepyfile("def test_ok(sla): sla.record('a', 1.0)")
+    result = pytester.runpytest("-p", "no:cacheprovider")
+    assert result.ret != 0
+    assert "sla_percentile_method must be one of" in result.stderr.str()

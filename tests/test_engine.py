@@ -174,3 +174,16 @@ def test_warmup_samples_are_excluded_from_statistics_and_failures() -> None:
     result = evaluate("t", data, SLABudget(max_ms=5))
     text = format_breaches(result, data)
     assert "Failed calls" not in text
+
+
+def test_evaluate_linear_percentile_method() -> None:
+    data = samples("a", [1.0, 2.0, 3.0, 4.0])
+    nearest = evaluate("t", data, SLABudget(p95_ms=3.9))
+    assert nearest.overall.p95_ms == 4.0
+    assert not nearest.passed
+
+    linear = evaluate("t", data, SLABudget(p95_ms=3.9), percentile_method="linear")
+    assert linear.percentile_method == "linear"
+    assert linear.overall.p95_ms == pytest.approx(3.85)
+    assert linear.passed
+    assert linear.to_dict()["percentile_method"] == "linear"

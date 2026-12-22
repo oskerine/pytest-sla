@@ -37,6 +37,16 @@ def summary_counts(results: Sequence[EvaluationResult]) -> dict[str, int]:
     }
 
 
+def _percentile_method(results: Sequence[EvaluationResult]) -> str:
+    return results[0].percentile_method if results else "nearest-rank"
+
+
+def _percentile_sentence(method: str) -> str:
+    if method == "linear":
+        return "percentiles use linear interpolation"
+    return "percentiles use the nearest-rank method"
+
+
 def budget_text(budget: SLABudget | None) -> str:
     if budget is None:
         return "-"
@@ -72,7 +82,7 @@ class TerminalReporter:
             for b in r.breaches:
                 lines.append(f"    breach [{b.scope}] {b.message}")
         lines.append("")
-        lines.append("latencies in ms; percentiles use the nearest-rank method")
+        lines.append(f"latencies in ms; {_percentile_sentence(_percentile_method(results))}")
         return "\n".join(lines)
 
 
@@ -84,7 +94,7 @@ class JsonReporter:
     def render(self, results: Sequence[EvaluationResult]) -> str:
         payload: dict[str, Any] = {
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "percentile_method": "nearest-rank",
+            "percentile_method": _percentile_method(results),
             "summary": summary_counts(results),
             "results": [r.to_dict() for r in results],
         }
@@ -129,7 +139,13 @@ class MarkdownReporter:
             lines.extend(["", "## Breaches", ""])
             for test_id, b in breaches:
                 lines.append(f"- `{test_id}` [{b.scope}] {b.message}")
-        lines.extend(["", "_Latencies in ms; percentiles use the nearest-rank method._", ""])
+        lines.extend(
+            [
+                "",
+                f"_Latencies in ms; {_percentile_sentence(_percentile_method(results))}._",
+                "",
+            ]
+        )
         return "\n".join(lines)
 
 

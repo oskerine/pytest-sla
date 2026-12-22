@@ -42,18 +42,22 @@ def evaluate(
     per_endpoint: bool = True,
     enforced: bool = True,
     outcome: str | None = None,
+    percentile_method: str = "nearest-rank",
 ) -> EvaluationResult:
     """Check samples against a budget, overall and (by default) for each endpoint label.
 
     Per-endpoint checks run only when the test measured more than one endpoint label;
     min_samples is checked for the test as a whole only. Samples marked warmup
     (the first N calls of a test with ``warmup=N``) are excluded from every
-    statistic.
+    statistic. ``percentile_method`` selects nearest-rank (default) or linear
+    interpolation.
     """
     samples = [s for s in samples if not s.warmup]
-    overall = compute_stats(samples)
+    overall = compute_stats(samples, method=percentile_method)
     groups = group_by_endpoint(samples)
-    endpoints = {name: compute_stats(items) for name, items in groups.items()}
+    endpoints = {
+        name: compute_stats(items, method=percentile_method) for name, items in groups.items()
+    }
     result = EvaluationResult(
         test_id=test_id,
         budget=budget,
@@ -61,6 +65,7 @@ def evaluate(
         endpoints=endpoints,
         enforced=enforced,
         outcome=outcome,
+        percentile_method=percentile_method,
     )
     if budget is None:
         return result

@@ -13,9 +13,24 @@ from .core.engine import evaluate, format_breaches
 from .core.errors import SLAConfigError
 from .core.models import EvaluationResult, SLABudget
 from .core.reporters import reporters, write_report
+from .core.stats import PERCENTILE_METHODS
 
 _RESULTS_KEY: pytest.StashKey[list[EvaluationResult]] = pytest.StashKey()
 _COLLECTOR_KEY: pytest.StashKey[SLACollector] = pytest.StashKey()
+
+
+def _configured_percentile_method(config: pytest.Config) -> str:
+    value = (
+        config.getoption("--sla-percentile-method")
+        or config.getini("sla_percentile_method")
+        or "nearest-rank"
+    )
+    method = str(value)
+    if method not in PERCENTILE_METHODS:
+        raise pytest.UsageError(
+            f"sla_percentile_method must be one of {', '.join(PERCENTILE_METHODS)}; got {method!r}"
+        )
+    return method
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -25,6 +40,7 @@ def pytest_configure(config: pytest.Config) -> None:
         "max_error_rate=..., min_availability=..., min_samples=1, per_endpoint=True, warmup=0): "
         "enforce an SLA budget on samples recorded with the sla fixture",
     )
+    _configured_percentile_method(config)
     config.stash[_RESULTS_KEY] = []
 
 
@@ -48,6 +64,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=False,
         help="Print a terminal summary table of all measured tests and endpoints",
     )
+    group.addoption(
+        "--sla-percentile-method",
+        choices=PERCENTILE_METHODS,
+        default=None,
+        help="Percentile method: nearest-rank (default) or linear interpolation",
+    )
     parser.addini("sla_report_json", "Path for the JSON SLA report", default=None)
     parser.addini("sla_report_md", "Path for the Markdown SLA report", default=None)
     parser.addini(
@@ -58,6 +80,11 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "Record without enforcing SLA budgets (true/false)",
         type="bool",
         default=False,
+    )
+    parser.addini(
+        "sla_percentile_method",
+        "Percentile method: nearest-rank (default) or linear interpolation",
+        default="nearest-rank",
     )
 
 
@@ -127,6 +154,7 @@ def pytest_runtest_makereport(
         per_endpoint=per_endpoint,
         enforced=not disabled,
         outcome=report.outcome,
+        percentile_method=_configured_percentile_method(config),
     )
     collector.result = result
     config.stash[_RESULTS_KEY].append(result)

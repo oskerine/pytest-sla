@@ -147,7 +147,9 @@ A test marked with `sla` gets the `sla` fixture automatically, so forgetting to 
 
 ### Percentiles
 
-Percentiles use the **nearest-rank** method: for n sorted durations and percentile p, the result is the value at rank ceil(p / 100 * n). Every reported percentile is an observed duration. With few samples, high percentiles are close to the maximum, so record enough samples (`min_samples`) for the percentile you check.
+By default percentiles use the **nearest-rank** method: for n sorted durations and percentile p, the result is the value at rank ceil(p / 100 * n). Every reported percentile is an observed duration.
+
+Pass `--sla-percentile-method=linear` or set `sla_percentile_method = linear` in pytest configuration to use linear interpolation between the two neighbouring order statistics (the NumPy default). JSON reports record the chosen method in `percentile_method`. With few samples, high percentiles are close to the maximum in either method, so record enough samples (`min_samples`) for the percentile you check.
 
 ## Reports
 
@@ -225,7 +227,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Roadmap
 
 - Baseline comparison: fail when p95 regresses by more than a percentage against a saved JSON report
-- Percentile method option (linear interpolation)
 - Per-endpoint budgets in the marker, e.g. different p95 limits per endpoint
 - Shared engine conventions with the api-sla-gate GitHub Action
 
