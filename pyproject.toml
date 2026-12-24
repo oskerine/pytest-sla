@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pytest-sla"
-version = "0.1.0"
+version = "0.2.0"
 description = "pytest plugin for API latency and error-rate SLA gates: record request timings, enforce p50/p90/p95/p99, max, average, error-rate and availability budgets, and write terminal, JSON and Markdown reports"
 readme = "README.md"
 license = "MIT"
